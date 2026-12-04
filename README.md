@@ -2,6 +2,21 @@
 
 A Home Assistant integration for devices in the TCL Home app. This is a fork of [nemesa/ha-tcl-home-unofficial-integration](https://github.com/nemesa/ha-tcl-home-unofficial-integration), which András Nemes wrote and which hasn't had a commit since May 2026. I use it every day and fix what I can without owning every device type. It is not an official TCL product and not affiliated with TCL.
 
+## Compared with upstream
+
+For one AC on one account:
+
+| | Upstream 3.16.0 | This fork |
+|---|---|---|
+| Requests to TCL's cloud per day | about 2,900 (device list and device state every 60 s) | about 220 (one open MQTT connection, a check every 15 minutes, energy hourly) |
+| Remote or app change shows in Home Assistant | up to 60 s later | about 1 s later |
+| Energy and work time sensors | missing (TCL retired the old endpoint) | working, and usable in the Energy dashboard |
+| After a power cut or cloud outage | setup can fail until you reload by hand | retries on its own |
+| Device unplugged when Home Assistant starts | no entities until you reload | entities come back when it's plugged in |
+| 23.5 °C (74 °F) target | shown as 23 °C (73 °F) | shown as 23.5 °C (74 °F) |
+
+Fewer requests mean less load on TCL's servers and less chance of the account getting rate limited or blocked. Each change is listed below with the upstream issue it closes.
+
 ## Supported devices
 
 - Split AC, Split AC Fresh air, Floor Standing AC
