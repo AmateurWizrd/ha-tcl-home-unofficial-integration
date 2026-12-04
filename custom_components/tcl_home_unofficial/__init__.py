@@ -20,6 +20,8 @@ from .device import Device, get_device_storage, store_rn_prode_data
 from .device_features import PORTABLE_AC_NO_ENERGY_REPORTING_PRODUCT_KEYS
 from .device_types import is_implemented_by_integration
 from .device_rn_probe import fetch_and_parse_config
+from .shadow_push import ShadowPush
+from .const import DOMAIN
 from .data_storage import (
     delete_internal_settings_file,
     delete_session_storage_file,
@@ -213,6 +215,14 @@ async def _async_setup_entry(
     coordinator = IotDeviceCoordinator(hass, config_entry, aws_iot)
     await coordinator.async_config_entry_first_refresh()
     config_entry.runtime_data = RuntimeData(coordinator, cancel_update_listener)
+
+    if not aws_iot.use_fakes:
+        # Cancelled by Home Assistant when the entry unloads.
+        config_entry.async_create_background_task(
+            hass,
+            ShadowPush(hass, aws_iot, coordinator).async_run(),
+            f"{DOMAIN} live updates",
+        )
 
     await hass.config_entries.async_forward_entry_setups(config_entry, _PLATFORMS)
 

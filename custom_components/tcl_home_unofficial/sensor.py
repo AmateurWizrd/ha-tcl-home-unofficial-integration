@@ -188,7 +188,8 @@ async def async_setup_entry(
                     state_classification=SensorStateClass.TOTAL_INCREASING,
                     native_unit_of_measurement=UnitOfTime.HOURS,
                     icon_fn=lambda device: "mdi:clock-time-eight-outline",
-                    value_fn=lambda device: round((device.extra_tcl_data.get("today_work_time",0)/60),2),
+                    value_fn=lambda device: device.extra_tcl_data.get("today_work_time",0)/60,
+                    value_type=float,
                 )
             )
             sensors.append(
@@ -201,7 +202,8 @@ async def async_setup_entry(
                     state_classification=SensorStateClass.TOTAL_INCREASING,
                     native_unit_of_measurement=UnitOfTime.HOURS,
                     icon_fn=lambda device: "mdi:clock-time-eight-outline",
-                    value_fn=lambda device: round((device.extra_tcl_data.get("yesterday_work_time",0)/60),2),
+                    value_fn=lambda device: device.extra_tcl_data.get("yesterday_work_time",0)/60,
+                    value_type=float,
                 )
             )
 
@@ -332,6 +334,7 @@ class IntNumberSensor(TclEntityBase, SensorEntity):
         device_classification: str,
         state_classification: str,
         native_unit_of_measurement: str,
+        value_type: type = int,
     ) -> None:
         TclEntityBase.__init__(self, coordinator, type, name, device)
         self.value_fn = value_fn
@@ -339,6 +342,9 @@ class IntNumberSensor(TclEntityBase, SensorEntity):
         self.device_classification=device_classification
         self.icon_fn = icon_fn
         self.input_native_unit_of_measurement=native_unit_of_measurement
+        self.value_type = value_type
+        if value_type is float:
+            self._attr_suggested_display_precision = 1
     @property
     def icon(self):
         return self.icon_fn(self.device)
@@ -349,7 +355,7 @@ class IntNumberSensor(TclEntityBase, SensorEntity):
     @property
     def native_value(self) -> int | float:
         self.device = self.coordinator.get_device_by_id(self.device.device_id)
-        return int(self.value_fn(self.device))
+        return self.value_type(self.value_fn(self.device))
     @property
     def native_unit_of_measurement(self) -> str | None:
         #??? don't know the unit of measurement we only know the value

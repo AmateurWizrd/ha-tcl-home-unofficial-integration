@@ -28,3 +28,6 @@ DEFAULT_PW = ""
 
 DEFAULT_SCAN_INTERVAL = 60
 MIN_SCAN_INTERVAL = 10
+# Poll interval while live updates are connected. Polls still catch online
+# state changes, which the shadow does not report.
+PUSH_SCAN_INTERVAL = 900
