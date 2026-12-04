@@ -11,8 +11,8 @@
   "loggers": [
     "custom_components.tcl_home_unofficial"
   ],
-  "version": "3.17.0",
   "requirements": [
     "paho-mqtt>=2.0"
-  ]
+  ],
+  "version": "3.17.0"
 }
