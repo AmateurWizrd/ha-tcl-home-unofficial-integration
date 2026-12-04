@@ -162,7 +162,7 @@ class NotImplementedDeviceTextEntity(TclNonPollingEntityBase, TextEntity):
         aws_thing = await self.coordinator.get_aws_iot().async_get_thing(
             self.device.device_id
         )
-        await self.selfDiagnostics.addState(value, aws_thing)
+        await self.selfDiagnostics.addState(value, aws_thing or {})
         await self.async_update_ha_state(force_refresh=True)
 
 

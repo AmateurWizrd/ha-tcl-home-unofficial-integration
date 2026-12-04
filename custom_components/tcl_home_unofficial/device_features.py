@@ -314,7 +314,10 @@ def getSupportedFeatures(
                 if has_work_time_data:
                     features.append(DeviceFeatureEnum.SENSOR_WORK_TIME_DAILY)
 
-                if has_property(aws_thing_state_reported, "sensorTVOC"):
+                if any(
+                    has_property(aws_thing_state_reported, key)
+                    for key in ("sensorTVOC", "sensorTVOCLevel", "sensorTVOCValue")
+                ):
                     features.append(DeviceFeatureEnum.SENSOR_FRESH_AIR_TVOC)
                 return features
             case DeviceTypeEnum.DUCT_AC:
@@ -493,9 +496,11 @@ def getSupportedFeatures(
                     features.append(DeviceFeatureEnum.SWITCH_SWING_WIND)
                     features.append(DeviceFeatureEnum.MODE_AC_AUTO)
 
+                # Some models have no room temperature sensor (upstream #74);
+                # the climate entity works without one.
+                features.append(DeviceFeatureEnum.CLIMATE)
                 if has_property(aws_thing_state_reported, "currentTemperature"):
                     features.append(DeviceFeatureEnum.SENSOR_CURRENT_TEMPERATURE)
-                    features.append(DeviceFeatureEnum.CLIMATE)
 
                 return features
             # Breeva A3 and A5 pretty much have the same features

@@ -165,7 +165,10 @@ async def async_setup_entry(
                     name="Climate",
                     power_switch_feature=DeviceFeatureEnum.SWITCH_POWER,
                     mode_select_feature=DeviceFeatureEnum.SELECT_MODE,
-                    temperature_set_feature=DeviceFeatureEnum.NUMBER_TARGET_TEMPERATURE,
+                    # Portable ACs take targetCelsiusDegree, the others targetTemperature.
+                    temperature_set_feature=DeviceFeatureEnum.NUMBER_TARGET_DEGREE
+                    if DeviceFeatureEnum.NUMBER_TARGET_DEGREE in device.supported_features
+                    else DeviceFeatureEnum.NUMBER_TARGET_TEMPERATURE,
                     vertical_air_direction_select_feature=get_vertical_air_direction_feature(
                         device
                     ),
@@ -373,9 +376,11 @@ class ClimateHandler(TclEntityBase, ClimateEntity):
         if self.horizontal_air_direction_select_feature is not None:
             self.iot_handler_horizontal_air_direction.refreshDevice(self.device)
 
-    def _current_temperature(self) -> float:
+    def _current_temperature(self) -> float | None:
         self.refresh_device()
-        return float(self.current_temp_fn(self.device))
+        value = self.current_temp_fn(self.device)
+        # -1 means the device has no room temperature sensor.
+        return None if value == -1 else float(value)
 
     def _target_temperature(self) -> float | None:
         self.refresh_device()

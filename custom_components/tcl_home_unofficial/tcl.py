@@ -28,6 +28,16 @@ class TclApiError(Exception):
     """A TCL endpoint answered with something we cannot use."""
 
 
+def required_field(data: dict, key: str, context: str):
+    """A field the response cannot do without; a missing one is a cloud hiccup, so setup retries."""
+    value = data.get(key)
+    if value is None:
+        raise TclApiError(
+            f"{context} returned no {key} (code={data.get('code')}, message={data.get('message')})"
+        )
+    return value
+
+
 def parse_json_response(response, context: str) -> dict:
     """Parse a TCL response body, reporting what actually arrived when it is not JSON."""
     try:
@@ -99,7 +109,7 @@ class RefreshTokensResponseData:
 @dataclass
 class RefreshTokensResponse:
     def __init__(self, data: dict) -> None:
-        self.data = RefreshTokensResponseData(data["data"])
+        self.data = RefreshTokensResponseData(required_field(data, "data", "refresh_tokens"))
         self.code = getValue(data, ["code"])
         self.message = getValue(data, ["message"])
 
@@ -137,7 +147,7 @@ class CloudUrlsResponseData:
 @dataclass
 class CloudUrlsResponse:
     def __init__(self, data: dict) -> None:
-        self.data = CloudUrlsResponseData(data["data"])
+        self.data = CloudUrlsResponseData(required_field(data, "data", "cloud_urls"))
         self.code = getValue(data, ["code"])
         self.message = getValue(data, ["message"])
 
@@ -218,7 +228,7 @@ class GetAwsCredentialsResponseCredentials:
 @dataclass
 class GetAwsCredentialsResponse:
     def __init__(self, data: dict) -> None:
-        self.Credentials = GetAwsCredentialsResponseCredentials(data["Credentials"])
+        self.Credentials = GetAwsCredentialsResponseCredentials(required_field(data, "Credentials", "aws_credentials"))
         self.identity_id = getValue(data, ["IdentityId", "identity_id"])
 
     identity_id: str

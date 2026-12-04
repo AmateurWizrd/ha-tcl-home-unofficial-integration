@@ -37,8 +37,8 @@ class TCL_CylindricalAC_DeviceData:
         self.sleep                      = int(try_get_value(delta, aws_thing_state, "sleep", -1))
 
         # --- Temperature ---
-        self.target_temperature         = int(try_get_value(delta, aws_thing_state, "targetTemperature", -1))
-        self.current_temperature        = int(try_get_value(delta, aws_thing_state, "currentTemperature", -1))
+        self.target_temperature         = float(try_get_value(delta, aws_thing_state, "targetTemperature", -1))
+        self.current_temperature        = float(try_get_value(delta, aws_thing_state, "currentTemperature", -1))
         self.target_fahrenheit_temp     = int(try_get_value(delta, aws_thing_state, "targetFahrenheitTemp", -1))
         self.temperature_type           = int(try_get_value(delta, aws_thing_state, "temperatureType", -1))
 
@@ -75,8 +75,8 @@ class TCL_CylindricalAC_DeviceData:
     power_switch: int | bool
     work_mode: int | bool
     sleep: int | bool
-    target_temperature: int
-    current_temperature: int
+    target_temperature: float
+    current_temperature: float
     target_fahrenheit_temp: int
     temperature_type: int
     wind_speed_7_gear: int

@@ -17,8 +17,8 @@ class TCL_DuctAC_DeviceData:
         self.power_switch               = int(try_get_value(delta, aws_thing_state, "powerSwitch", -1))
         self.beep_switch                = int(try_get_value(delta, aws_thing_state, "beepSwitch", -1))
         self.screen                     = int(try_get_value(delta, aws_thing_state, "screen", -1))
-        self.target_temperature         = int(try_get_value(delta, aws_thing_state, "targetTemperature", -1))
-        self.current_temperature        = int(try_get_value(delta, aws_thing_state, "currentTemperature", -1))
+        self.target_temperature         = float(try_get_value(delta, aws_thing_state, "targetTemperature", -1))
+        self.current_temperature        = float(try_get_value(delta, aws_thing_state, "currentTemperature", -1))
         self.work_mode                  = int(try_get_value(delta, aws_thing_state, "workMode", -1))
         self.vertical_direction         = int(try_get_value(delta, aws_thing_state, "verticalDirection", -1))
         self.eight_add_hot              = int(try_get_value(delta, aws_thing_state, "eightAddHot", -1))
@@ -33,8 +33,8 @@ class TCL_DuctAC_DeviceData:
     device_id: str
     power_switch: int | bool
     beep_switch: int | bool
-    target_temperature: int
-    current_temperature: int
+    target_temperature: float
+    current_temperature: float
     vertical_direction: int
     sleep: int
     anti_moldew: int

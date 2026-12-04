@@ -225,9 +225,13 @@ class AwsIot:
             self.get_thing, device_id, fromException
         )
 
-    def get_thing(self, device_id: str) -> dict:
-        """List all things in AWS IoT."""
-        response = self.client.get_thing_shadow(thingName=device_id)
+    def get_thing(self, device_id: str) -> dict | None:
+        """The device's shadow, or None if the cloud has none for it yet."""
+        try:
+            response = self.client.get_thing_shadow(thingName=device_id)
+        except self.client.exceptions.ResourceNotFoundException:
+            _LOGGER.warning("AwsIot.get_thing (%s): the cloud has no state for this device yet", device_id)
+            return None
         payload = response["payload"].read().decode("utf-8")
         if self.session_manager.is_verbose_device_logging():
             _LOGGER.info("AwsIot.get_thing (%s): %s", device_id, payload)

@@ -309,7 +309,7 @@ def getWindFeeling(soft_wind: int) -> WindFeelingEnum:
             return WindFeelingEnum.SHOWER
         case 3:
             return WindFeelingEnum.CARPET
-        case 3:
+        case 4:
             return WindFeelingEnum.SURROUND
         case 0:
             return WindFeelingEnum.NONE

@@ -120,16 +120,15 @@ async def _async_setup_entry(
     for thing in things.data:
         is_implemented = is_implemented_by_integration(thing.device_name)
 
-        if thing.is_online and is_implemented:
+        if is_implemented:
+            # Offline devices too: the cloud keeps their last state, so their
+            # entities exist (unavailable) and come back when the device does.
             if configData.verbose_setup_logging:
                 _LOGGER.info("Setup.async_setup_entry aws_iot.async_get_thing deviceName:%s id:%s",thing.device_name,thing.device_id,)
             aws_thing = await aws_iot.async_get_thing(thing.device_id)
         else:
             aws_thing = None
-            if thing.is_online:
-                _LOGGER.warning("Setup.async_setup_entry device is not implemented by this integration: %s",thing)
-            else:
-                _LOGGER.warning("Setup.async_setup_entry device is not online or not implemented by this integration (is_implemented:%s): %s",is_implemented,thing)
+            _LOGGER.warning("Setup.async_setup_entry device is not implemented by this integration: %s",thing)
 
         device_id = thing.device_id
 

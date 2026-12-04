@@ -13,6 +13,10 @@ class DeviceTypeEnum(StrEnum):
     AIR_PURIFIER_BREEVA_A3 = "Breeva A3"
     AIR_PURIFIER_BREEVA_A5 = "Breeva A5"
 
+# Device names that report the same shadow as a supported type. Floor standing
+# (cabinet) units use the Split AC data model (upstream #99).
+DEVICE_TYPE_ALIASES = {"Floor Standing AC": DeviceTypeEnum.SPLIT_AC}
+
 def is_device_with_number(original_device_type: str, device_type_to_check: str) -> bool:
     if device_type_to_check.lower().startswith(original_device_type.lower()+"-"):
         suffix = device_type_to_check[len(original_device_type)+1:]
@@ -22,6 +26,8 @@ def is_device_with_number(original_device_type: str, device_type_to_check: str) 
 
 
 def is_implemented_by_integration(device_type: str) -> bool:
+    if device_type in DEVICE_TYPE_ALIASES:
+        return True
 
     known_device_types=[]
     for known_device_str in DeviceTypeEnum:        
@@ -35,6 +41,8 @@ def is_implemented_by_integration(device_type: str) -> bool:
 
 
 def calculateDeviceType(device_type: str) -> DeviceTypeEnum | None:
+    if device_type in DEVICE_TYPE_ALIASES:
+        return DEVICE_TYPE_ALIASES[device_type]
     if device_type == "Portable AC":
         return DeviceTypeEnum.PORTABLE_AC
     elif device_type == "Dehumidifier DEM":

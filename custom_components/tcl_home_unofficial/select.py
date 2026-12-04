@@ -270,7 +270,8 @@ class DesiredStateHandlerForSelect:
 
         if memorize_temp_by_mode:
             saved_target_temperature = stored_data["target_temperature"][value]["value"]
-            desired_state["targetTemperature"] = saved_target_temperature
+            # Older stored values can be raw Fahrenheit conversions like 22.78.
+            desired_state["targetTemperature"] = round(saved_target_temperature * 2) / 2
 
         if memorize_humidity_by_mode:
             saved_humidity = stored_data["humidity"][value]["value"]

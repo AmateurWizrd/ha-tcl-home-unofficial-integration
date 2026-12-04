@@ -116,7 +116,7 @@ async def get_diagnosics_data(hass: HomeAssistant, entry: New_NameConfigEntry, d
         for deviceId in deviceIds:            
             if device_id is None or deviceId == device_id:
                 aws_thing = await aws_iot.async_get_thing(deviceId)
-                aws_things.append({"deviceId":deviceId,"reported":aws_thing.get("state", {}).get("reported", {})})
+                aws_things.append({"deviceId":deviceId,"reported":(aws_thing or {}).get("state", {}).get("reported", {})})
     except Exception as e:
         aws_things = {"error": str(e)}
     

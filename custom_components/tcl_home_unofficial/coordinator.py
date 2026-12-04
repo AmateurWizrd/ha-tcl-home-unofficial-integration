@@ -46,6 +46,7 @@ class IotDeviceCoordinator(DataUpdateCoordinator):
         # newer live update.
         self._tcl_things = {}
         self._shadows = {}
+        self._entry = config_entry
         super().__init__(
             hass,
             _LOGGER,
@@ -79,10 +80,11 @@ class IotDeviceCoordinator(DataUpdateCoordinator):
                     and calculateDeviceType(tcl_thing.device_name) is not None
                 ):
                     aws_thing = await self.aws_iot.async_get_thing(tcl_thing.device_id)
-                    newer = self._shadows.get(tcl_thing.device_id)
-                    if newer is not None and newer.get("version", 0) > aws_thing.get("version", 0):
-                        aws_thing = newer
-                    self._shadows[tcl_thing.device_id] = aws_thing
+                    if aws_thing is not None:
+                        newer = self._shadows.get(tcl_thing.device_id)
+                        if newer is not None and newer.get("version", 0) > aws_thing.get("version", 0):
+                            aws_thing = newer
+                        self._shadows[tcl_thing.device_id] = aws_thing
                     storage = await get_stored_data(self.hass, tcl_thing.device_id)
                     extra_tcl_data=await self.aws_iot.get_extra_tcl_data(storage,tcl_thing.device_id,tcl_thing.product_key)
 
@@ -96,6 +98,15 @@ class IotDeviceCoordinator(DataUpdateCoordinator):
                 devices.append(d)
         except Exception as err:
             raise UpdateFailed(f"Error communicating with API: {err}") from err
+
+        # Devices offline at setup with no cloud state got no entities. Reload
+        # once such a device reports, so its entities are created.
+        setup_without_state = {
+            d.device_id for d in self._entry.devices if not d.supported_features
+        }
+        if any(d.supported_features and d.device_id in setup_without_state for d in devices):
+            _LOGGER.info("A device that had no state at setup now reports one; reloading")
+            self.hass.config_entries.async_schedule_reload(self._entry.entry_id)
 
         return IotDeviceCoordinatorData(devices)
 

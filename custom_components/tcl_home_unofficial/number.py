@@ -37,7 +37,18 @@ class DesiredStateHandlerForNumber:
     def refreshDevice(self, device: Device):
         self.device = device
 
+    def device_value(self, value: int | float) -> int | float:
+        """The value the device takes for this number.
+
+        targetTemperature is in 0.5 °C steps. A Fahrenheit setting arrives as
+        e.g. 23.33 °C (74 °F); the remote sends 23.5 for that.
+        """
+        if self.deviceFeature == DeviceFeatureEnum.NUMBER_TARGET_TEMPERATURE:
+            return round(value * 2) / 2
+        return value
+
     async def call_set_number(self, value: int | float) -> str:
+        value = self.device_value(value)
         match self.deviceFeature:
             case DeviceFeatureEnum.NUMBER_TARGET_TEMPERATURE:
                 return await self.NUMBER_TARGET_TEMPERATURE(value=value)
@@ -52,7 +63,8 @@ class DesiredStateHandlerForNumber:
             self.device.data.work_mode, ModeEnum.AUTO
         )
         # _LOGGER.info("Storing target temperature %s for mode %s in device storage %s",value,mode,self.device.device_id)
-        stored_data["target_temperature"][mode]["value"] = value
+        # Not every mode has a stored temperature (portable ACs seed only Cool).
+        stored_data, _ = safe_set_value(stored_data, f"target_temperature.{mode}.value", self.device_value(value), True)
         self.device.storage = stored_data
         await set_stored_data(self.hass, self.device.device_id, stored_data)
 
@@ -165,12 +177,7 @@ async def async_setup_entry(
                     name="Set Target Temperature",
                     type="SetTargetTemperature",
                     available_fn=lambda device: is_allowed(device),
-                    current_value_fn=lambda device: float(
-                        device.data.target_temperature
-                    )
-                    if DeviceFeatureEnum.NUMBER_TARGET_TEMPERATURE_ALLOW_HALF_DIGITS
-                    in device.supported_features
-                    else int(device.data.target_temperature),
+                    current_value_fn=lambda device: float(device.data.target_temperature),
                 )
             )
 
@@ -184,7 +191,7 @@ async def async_setup_entry(
                     name="Set Target Temperature",
                     type="SetTargetDegree",
                     available_fn=lambda device: is_allowed(device),
-                    current_value_fn=lambda device: float(device.data.target_temperature) if DeviceFeatureEnum.NUMBER_TARGET_TEMPERATURE_ALLOW_HALF_DIGITS in device.supported_features else int(device.data.target_temperature),
+                    current_value_fn=lambda device: float(device.data.target_temperature),
                 )
             )
             
