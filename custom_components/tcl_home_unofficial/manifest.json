@@ -5,13 +5,13 @@
     "@nemesa"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/nemesa/ha-tcl-home-unofficial-integration/blob/main/README.md",
+  "documentation": "https://github.com/AmateurWizrd/ha-tcl-home-unofficial-integration/blob/main/README.md",
   "iot_class": "cloud_push",
-  "issue_tracker": "https://github.com/nemesa/ha-tcl-home-unofficial-integration/issues",
+  "issue_tracker": "https://github.com/AmateurWizrd/ha-tcl-home-unofficial-integration/issues",
   "loggers": [
     "custom_components.tcl_home_unofficial"
   ],
-  "version": "3.16.0",
+  "version": "3.17.0",
   "requirements": [
     "paho-mqtt>=2.0"
   ]
