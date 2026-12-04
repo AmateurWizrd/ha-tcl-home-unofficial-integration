@@ -6,8 +6,9 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 
-from .aws_iot import AwsIot
+from .aws_iot import CLOUD_ERRORS, AwsIot
 from .config_entry import (
     New_NameConfigEntry,
     RuntimeData,
@@ -45,11 +46,41 @@ _PLATFORMS: list[Platform] = [
 
 _LOGGER = logging.getLogger(__name__)
 
+# Bump when the energy/work time endpoint changes, so stored probe results are redone.
+ELECTRICITY_API_VERSION = 1
+
 
 async def async_setup_entry(
     hass: HomeAssistant, config_entry: New_NameConfigEntry
 ) -> bool:
-    """Set up TCL Home - Unofficial from a config entry."""
+    """Set up TCL Home - Unofficial from a config entry.
+
+    The TCL cloud is often unreachable or answers with empty data for a while,
+    e.g. right after a power cut when the network is still coming up. Those
+    errors make Home Assistant retry the setup instead of giving up.
+    """
+    try:
+        return await _async_setup_entry(hass, config_entry)
+    except CLOUD_ERRORS as err:
+        raise ConfigEntryNotReady(f"TCL cloud is not ready: {err}") from err
+
+
+async def _async_probe_optional_data(call, device_id: str, what: str):
+    """Await an optional cloud call; return None if it failed.
+
+    A failed call leaves the probe undone so the next setup tries again,
+    instead of disabling the data for good.
+    """
+    try:
+        return await call
+    except CLOUD_ERRORS as err:
+        _LOGGER.warning("Could not check %s data for %s, will retry at next setup: %s", what, device_id, err)
+        return None
+
+
+async def _async_setup_entry(
+    hass: HomeAssistant, config_entry: New_NameConfigEntry
+) -> bool:
     configData = convertToConfigData(config_entry)
 
     if configData.verbose_setup_logging:
@@ -108,34 +139,33 @@ async def async_setup_entry(
         )
         storage_data = await store_rn_prode_data(hass, device_id, probe_result)
         
-        power_consumption_init_done= safe_get_value(storage_data, "non_user_config.power_consumption.init_done", False)
+        # Energy and work time both come from the electricity summary endpoint.
+        # Probes stored before electricity_api 1 used retired endpoints that always
+        # failed, so they run again.
+        probe_needed = (
+            not safe_get_value(storage_data, "non_user_config.power_consumption.init_done", False)
+            or not safe_get_value(storage_data, "non_user_config.work_time.init_done", False)
+            or safe_get_value(storage_data, "non_user_config.electricity_api", 0) < ELECTRICITY_API_VERSION
+        )
         if configData.verbose_setup_logging:
-            _LOGGER.info("_init_.power_consumption_init_done - %s",power_consumption_init_done)
-        if not power_consumption_init_done:
-            response = await aws_iot.get_last_two_today_energy_consumption(device_id)
-            if configData.verbose_setup_logging:
-                _LOGGER.info("_init_.power_consumption check - %s",response.message)
-                        
-            storage_data, need_save = safe_set_value(storage_data, "non_user_config.power_consumption.init_done", True,True)
-            storage_data, need_save = safe_set_value(storage_data, "non_user_config.power_consumption.enabled", True if response.code==0 else False, True)
-            if need_save:
-                storage_data=await set_stored_data(hass, device_id, storage_data)
-            
-        
-        work_time_init_done= safe_get_value(storage_data, "non_user_config.work_time.init_done", False)
-        if configData.verbose_setup_logging:
-            _LOGGER.info("_init_.work_time_init_done - %s",work_time_init_done)
-        if not work_time_init_done:
-            response = await aws_iot.get_last_two_today_work_time(device_id)
-            if configData.verbose_setup_logging:
-                _LOGGER.info("_init_.work_time_data_enabled check - %s",response.message)
-                
-            storage_data, need_save = safe_set_value(storage_data, "non_user_config.work_time.init_done", True,True)
-            storage_data, need_save = safe_set_value(storage_data, "non_user_config.work_time.enabled", True if response.code==0 else False, True)
-            if need_save:
-                storage_data= await set_stored_data(hass, device_id, storage_data)
+            _LOGGER.info("_init_.electricity probe needed - %s", probe_needed)
+        if probe_needed:
+            summary = await _async_probe_optional_data(
+                aws_iot.async_get_electricity_summary(device_id, thing.product_key),
+                device_id,
+                "energy and work time",
+            )
+            if summary is not None:
+                if configData.verbose_setup_logging:
+                    _LOGGER.info("_init_.electricity probe - code=%s message=%s", summary.code, summary.message)
+                available = summary.code == 0
+                for key in ("power_consumption", "work_time"):
+                    storage_data, _ = safe_set_value(storage_data, f"non_user_config.{key}.init_done", True, True)
+                    storage_data, _ = safe_set_value(storage_data, f"non_user_config.{key}.enabled", available, True)
+                storage_data, _ = safe_set_value(storage_data, "non_user_config.electricity_api", ELECTRICITY_API_VERSION, True)
+                storage_data = await set_stored_data(hass, device_id, storage_data)
 
-        extra_tcl_data = await aws_iot.get_extra_tcl_data(storage_data,device_id)
+        extra_tcl_data = await aws_iot.get_extra_tcl_data(storage_data, device_id, thing.product_key)
 
         device = Device(
             tcl_thing=thing,

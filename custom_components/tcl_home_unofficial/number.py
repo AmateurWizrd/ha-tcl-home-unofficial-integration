@@ -284,9 +284,7 @@ class TemperatureHandler(TclEntityBase, NumberEntity):
 
     @property
     def available(self) -> bool:
-        if self.device.is_online:
-            return self.available_fn(self.device)
-        return False
+        return super().available and self.available_fn(self.device)
 
     @property
     def device_class(self) -> str:
@@ -344,9 +342,7 @@ class HumidityHandler(TclEntityBase, NumberEntity):
 
     @property
     def available(self) -> bool:
-        if self.device.is_online:
-            return self.available_fn(self.device)
-        return False
+        return super().available and self.available_fn(self.device)
 
     @property
     def device_class(self) -> str:
@@ -385,7 +381,12 @@ class ConfigTempNumberHandler(TclEntityBase, NumberEntity):
        
         self.config_path = config_path
         self._attr_entity_category = EntityCategory.CONFIG
-
+        # The climate entity reads these as Celsius. The step is a temperature
+        # difference, so it must not be converted like a temperature.
+        self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+        self._attr_device_class = (
+            None if config_path == "user_config.settings.native_temp_step" else NumberDeviceClass.TEMPERATURE
+        )
 
         self._attr_native_min_value = min
         self._attr_native_max_value = max
@@ -395,10 +396,6 @@ class ConfigTempNumberHandler(TclEntityBase, NumberEntity):
     @property
     def icon(self):
         return "mdi:cog"
-
-    @property
-    def device_class(self) -> str:
-        return NumberDeviceClass.TEMPERATURE
 
     @property
     def native_value(self) -> int | float:

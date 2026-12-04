@@ -214,15 +214,17 @@ class DesiredStateHandlerForSwitch:
     async def SWITCH_ECO(self, value: int):
         desired_state = {"ECO": value}
 
+        # Turning ECO on still clears turbo, mute and fan speed as before.
+        # Turning it off leaves the fan settings alone.
         if (
-            DeviceFeatureEnum.INTERNAL_HAS_TURBO_PROPERTY
+            value == 1
+            and DeviceFeatureEnum.INTERNAL_HAS_TURBO_PROPERTY
             in self.device.supported_features
             and DeviceFeatureEnum.INTERNAL_HAS_HIGHTEMPERATUREWIND_PROPERTY
             in self.device.supported_features
             and DeviceFeatureEnum.INTERNAL_HAS_SILENCESWITCH_PROPERTY
             in self.device.supported_features
         ):
-            desired_state["highTemperatureWind"] = 0
             desired_state["highTemperatureWind"] = 0
             desired_state["silenceSwitch"] = 0
             desired_state["windSpeed"] = 0
@@ -782,8 +784,7 @@ class DynamicSwitchHandler(SwitchHandler, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        if self.device.is_online:
-            self.device = self.coordinator.get_device_by_id(self.device.device_id)
-            self.iot_handler.refreshDevice(self.device)
-            return self.iot_handler.is_allowed()
-        return False
+        if not super().available:
+            return False
+        self.iot_handler.refreshDevice(self.device)
+        return self.iot_handler.is_allowed()

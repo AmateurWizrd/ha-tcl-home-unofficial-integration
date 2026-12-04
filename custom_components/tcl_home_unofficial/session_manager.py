@@ -13,6 +13,7 @@ from .tcl import (
     DoAccountAuthResponse,
     GetAwsCredentialsResponse,
     RefreshTokensResponse,
+    TclApiError,
     check_if_expired,
     check_if_jwt_expired,
     do_account_auth,
@@ -146,7 +147,7 @@ class SessionManager:
         self.storageData.authData = authData
         await self._store.async_save(data=self.storageData)
         if authData is None and not allowInvalid:
-            raise ValueError(
+            raise TclApiError(
                 "SessionManager.async_force_get_auth_data: authData is None"
             )
         return authData
@@ -194,7 +195,7 @@ class SessionManager:
         self.storageData.refreshTokensData = refreshTokensData
         await self._store.async_save(data=self.storageData)
         if refreshTokensData is None:
-            raise ValueError(
+            raise TclApiError(
                 "SessionManager.async_force_refresh_tokens: refreshTokensData is None"
             )
         return refreshTokensData
@@ -248,7 +249,7 @@ class SessionManager:
         self.storageData.awsCredentialsData = awsCredentials
         await self._store.async_save(data=self.storageData)
         if awsCredentials is None:
-            raise ValueError(
+            raise TclApiError(
                 "SessionManager.async_force_aws_credentials: awsCredentials is None"
             )
         return awsCredentials
@@ -289,8 +290,8 @@ class SessionManager:
         self.storageData.cloudUrlsData = cloudUrls
         await self._store.async_save(data=self.storageData)
         if cloudUrls is None:
-            raise ValueError(
-                "SessionManager.async_force_cloud_urls: awsCredentials is None"
+            raise TclApiError(
+                "SessionManager.async_force_cloud_urls: cloudUrls is None"
             )
         return cloudUrls
 

@@ -159,14 +159,14 @@ def safe_get_value(data: dict[str, any] | None, path: str, defaul_value: any) ->
     return return_value
 
 def setup_common_init_values(stored_data):
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.power_consumption.init_done", False)
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.power_consumption.enabled", True)
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.power_consumption.polling_interval_in_minutes", 60)
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.power_consumption.last_response.timestamp", 1759400000)
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.power_consumption.last_response.data", {})
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.work_time.init_done", False)
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.work_time.enabled", True)
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.work_time.polling_interval_in_minute", 60)
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.work_time.last_response.timestamp", 1759400000)
-    stored_data, need_save = safe_set_value(stored_data, "non_user_config.work_time.last_response.data", {})
+    need_save = False
+    for path, value in (
+        ("non_user_config.power_consumption.init_done", False),
+        ("non_user_config.power_consumption.enabled", True),
+        ("non_user_config.power_consumption.polling_interval_in_minutes", 60),
+        ("non_user_config.work_time.init_done", False),
+        ("non_user_config.work_time.enabled", True),
+    ):
+        stored_data, changed = safe_set_value(stored_data, path, value)
+        need_save = need_save or changed
     return stored_data, need_save

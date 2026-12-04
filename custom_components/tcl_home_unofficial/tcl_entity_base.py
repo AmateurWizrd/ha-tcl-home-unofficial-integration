@@ -44,7 +44,8 @@ class TclEntityBase(CoordinatorEntity):
 
     @property
     def available(self) -> bool:
-        return self.device.is_online == 1
+        # No shadow data (device offline or cloud hiccup): state lambdas would fail.
+        return self.device.is_online == 1 and self.device.data is not None
 
 
 class TclNonPollingEntityBase(Entity):

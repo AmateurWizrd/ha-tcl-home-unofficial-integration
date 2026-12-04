@@ -1284,6 +1284,4 @@ class DynamicSelectHandler(SelectHandler, SelectEntity):
 
     @property
     def available(self) -> bool:
-        if self.device.is_online:
-            return self.available_fn(self.device)
-        return False
+        return super().available and self.available_fn(self.device)
